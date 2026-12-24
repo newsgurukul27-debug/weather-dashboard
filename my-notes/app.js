@@ -495,6 +495,8 @@ const needsFile=item=>isAudius(item)&&!item.streamable&&!files.has(item.source)
 const approved=new Set(data.publicDomain||[])
 let player,apiReady,requestNumber=0
 let allowAutoplay=false
+let mode='audio'
+let ytTimer=null
 function reviewSources(items, proceed) {
   const unchecked=items.filter(item=>!item.local&&!isAudius(item)&&!approved.has(item.source))
   if(!unchecked.length) return proceed()
@@ -588,8 +590,44 @@ audio.onpause=audio.onloadedmetadata=audio.ontimeupdate=syncAudio
 audio.onerror=()=>{
   if(audio.hasAttribute('src')) $('audioStatus').textContent='Audio unavailable. Try another item or a local file.'
 }
-$('seek').oninput=()=>{ audio.currentTime=Number($('seek').value) }
-$('playPause').onclick=()=>audio.paused?playAudio():audio.pause()
+function syncPlayer() {
+  if(!player?.getCurrentTime) return
+  const time=player.getCurrentTime()||0
+  const length=player.getDuration()||0
+  $('elapsed').textContent=clock(time)
+  $('duration').textContent=clock(length)
+  $('seek').disabled=!length
+  $('seek').max=length||1
+  $('seek').value=time
+  const paused=player.getPlayerState()!==YT.PlayerState.PLAYING
+  $('playPause').replaceChildren(icon(paused?'play':'pause','currentColor'))
+  $('playPause').setAttribute('aria-label',paused?'Play':'Pause')
+}
+function videoHidden() {
+  return data.videoHidden!==false
+}
+function applyVideoVisibility() {
+  const hidden=videoHidden()
+  $('embed').classList.toggle('noVideo',hidden)
+  $('toggleVideo').textContent=hidden?'Show video':'Hide video'
+}
+$('toggleVideo').onclick=()=>{
+  data.videoHidden=!videoHidden()
+  save()
+  applyVideoVisibility()
+}
+$('seek').oninput=()=>{
+  const time=Number($('seek').value)
+  if(mode==='video') player?.seekTo(time,true)
+  else audio.currentTime=time
+}
+$('playPause').onclick=()=>{
+  if(mode==='video') {
+    if(!player?.getPlayerState) return
+    if(player.getPlayerState()===YT.PlayerState.PLAYING) player.pauseVideo()
+    else if(!forecast) player.playVideo()
+  } else audio.paused?playAudio():audio.pause()
+}
 $('showQueue').onclick=()=>$('strip').scrollIntoView({block:'center'})
 function loadAPI() {
   if(apiReady) return apiReady
@@ -605,6 +643,12 @@ function loadAPI() {
 function closeItem() {
   requestNumber++
   allowAutoplay=false
+  mode='audio'
+  clearInterval(ytTimer)
+  ytTimer=null
+  $('audioControls').hidden=true
+  $('toggleVideo').hidden=true
+  $('embed').classList.remove('noVideo')
   player?.destroy()
   player=null
   audio.pause()
@@ -624,8 +668,11 @@ async function openItem(item) {
   }
   $('playerCard').hidden=false
   const audioOnly=item.local||isAudius(item)
+  mode=audioOnly?'audio':'video'
   $('embed').hidden=audioOnly
   $('audioControls').hidden=!audioOnly
+  $('toggleVideo').hidden=audioOnly
+  $('toggleVideo').textContent=videoHidden()?'Show video':'Hide video'
   $('playerCard').scrollIntoView({block:'nearest'})
   if(audioOnly) {
     $('trackName').textContent=item.title
@@ -635,6 +682,17 @@ async function openItem(item) {
     playAudio()
     return
   }
+  // Keep the video out of sight: the audio controls stand in for it.
+  applyVideoVisibility()
+  $('trackName').textContent=item.title
+  $('artist').textContent=item.by||'YouTube'
+  $('elapsed').textContent='0:00'
+  $('duration').textContent='0:00'
+  $('seek').disabled=true
+  $('seek').max=1
+  $('seek').value=0
+  $('playPause').replaceChildren(icon('play','currentColor'))
+  $('playPause').setAttribute('aria-label','Play')
   try {
     await loadAPI()
     if(ticket!==requestNumber) return
@@ -644,16 +702,23 @@ async function openItem(item) {
       width:'100%',height:'100%',videoId:item.source,
       playerVars:{origin:location.origin,playsinline:1,autoplay:0},
       events:{
-        onReady:e=>{ if(allowAutoplay && !forecast && ticket===requestNumber) e.target.playVideo() },
+        onReady:e=>{
+          if(ticket!==requestNumber) return
+          syncPlayer()
+          if(allowAutoplay && !forecast) e.target.playVideo()
+        },
         onAutoplayBlocked:()=>notify('Use the preview controls to continue.'),
         onError:()=>notify('This preview is unavailable. Try another item.'),
         onStateChange:e=>{
           if(ticket!==requestNumber) return
           if(forecast && e.data===YT.PlayerState.PLAYING) e.target.pauseVideo()
           if(!forecast && e.data===YT.PlayerState.ENDED) nextItem()
+          syncPlayer()
         }
       }
     })
+    clearInterval(ytTimer)
+    ytTimer=setInterval(syncPlayer,500)
   } catch { notify('Could not load the preview. Check your connection.') }
 }
 function nextItem() {
