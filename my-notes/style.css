@@ -93,8 +93,8 @@ dialog::backdrop{background:#12244066}
 dialog form{display:grid;gap:10px;margin-top:16px}
 dialog p{color:var(--sub);font-size:14px}
 dialog input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--rule);background:var(--bg)}
-dialog a{color:inherit;text-align:center}
-dialog button,dialog a,h2{overflow-wrap:anywhere}
+.sourceDetails{font-weight:650}
+dialog button,.sourceDetails,h2{overflow-wrap:anywhere}
 .primary{background:var(--accent);color:var(--paper)}
 #corner{position:fixed;z-index:3;bottom:12px;right:12px;padding:10px;box-shadow:0 6px 30px #10223a30;width:min(380px,calc(100vw - 24px));min-width:222px}
 #corner iframe{display:block;width:100%;height:205px;border:0}

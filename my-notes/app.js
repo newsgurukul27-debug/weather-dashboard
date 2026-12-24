@@ -7,7 +7,6 @@ const paths = {
   bookmark:'M6 3H18V21L12 17L6 21Z',
   down:'M6 9L12 15L18 9', more:'M5 12H5.2M12 12H12.2M19 12H19.2',
   plus:'M12 5V19M5 12H19', x:'M6 6L18 18M18 6L6 18',
-  gear:'M10 2H14L15 5L18 6L20 5L22 9L20 11V13L22 15L20 19L17 18L15 19L14 22H10L9 19L6 18L4 19L2 15L4 13V11L2 9L4 5L7 6L9 5Z M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12Z',
   sun:'M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12ZM12 1V3M12 21V23M1 12H3M21 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4',
   moon:'M21 14A9.5 9.5 0 0 1 10 3A9.5 9.5 0 1 0 21 14Z',
   search:'M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5ZM16 16L21 21',
@@ -75,7 +74,9 @@ function promptBox(title,label,initial,done) {
   input.focus()
 }
 const storage='weather-v1'
-const keyName='weather-api-key'
+// Remove keys left by the previous browser-based search on this origin.
+localStorage.removeItem('weather-api-key')
+localStorage.removeItem('notes-api-key')
 const cities = [
   ['New York','United States',40.7128,-74.006],
   ['London','United Kingdom',51.5074,-0.1278],
@@ -98,10 +99,6 @@ function readData() {
   const old=JSON.parse(localStorage.getItem('my-notes-v1')||'{}')
   const items=(old.notes||[]).filter(item=>item.source)
   const groups=(old.folders||[]).filter(group=>items.some(item=>item.folder===group.id))
-  if(!localStorage.getItem(keyName) && localStorage.getItem('notes-api-key')) {
-    localStorage.setItem(keyName,localStorage.getItem('notes-api-key'))
-    localStorage.removeItem('notes-api-key')
-  }
   for(const name of Object.keys(photos)) {
     if(!groups.some(g=>g.name===name)) groups.push({name,id:uid()})
   }
@@ -383,39 +380,12 @@ function searchControls() {
   document.querySelector('kbd').hidden=!$('submit').hidden
 }
 $('query').oninput=searchControls
-function keyDialog(onSave) {
-  const input=el('input')
-  input.type='password'
-  input.autocomplete='off'
-  input.placeholder='API key'
-  input.required=true
-  input.setAttribute('aria-label','API key')
-  input.value=localStorage.getItem(keyName)||''
-  const submit=el('button',onSave?'Save and search':'Save key','primary')
-  modal('Search settings',el('p','Enter a browser API key to search. This key stays in this browser and is sent to Google for searches. Restrict it to this site in Google Cloud.'),input,submit,
-    button('Remove key',()=>{
-      localStorage.removeItem(keyName)
-      dialog.close()
-      notify('Key removed.')
-    }))
-  form.onsubmit=e=>{
-    e.preventDefault()
-    if(!input.value.trim()) return
-    try { localStorage.setItem(keyName,input.value.trim()) }
-    catch { notify('Allow browser storage to save this key.'); return }
-    dialog.close()
-    onSave?.()
-  }
-  input.focus()
-}
-$('settings').onclick=()=>keyDialog()
 let searchId=0
-function errorMessage(code,details) {
-  const error=JSON.stringify(details)
-  if(code===429||/quota|dailyLimit|rateLimit/i.test(error)) return 'Search quota used up. Check Google Cloud quotas or try again after the reset.'
-  if(/API_KEY_INVALID|keyInvalid|key not valid|invalid key/i.test(error)||code===401) return 'Invalid API key. Replace it in Settings.'
-  if(code===403) return 'Access denied. Check that the API is enabled and your key allows this site.'
-  return 'Search failed. Check the key in Settings and try again.'
+function searchError(code) {
+  if(code==='quota') return 'Search quota used up. Please try again after the daily reset.'
+  if(code==='configuration') return 'Search is unavailable until the site owner completes server setup.'
+  if(code==='query') return 'Enter a shorter search and try again.'
+  return 'Search is temporarily unavailable. Please try again.'
 }
 function decodeTitle(value) {
   const field=el('textarea')
@@ -425,8 +395,6 @@ function decodeTitle(value) {
 async function search(token='') {
   const query=token?lastQuery:$('query').value.trim()
   if(!query) return reset()
-  const key=localStorage.getItem(keyName)
-  if(!key) return keyDialog(()=>search(token))
   const id=++searchId
   if(!token) {
     results=[]
@@ -438,16 +406,16 @@ async function search(token='') {
   loading=true
   searchMessage='Searching…'
   render()
-  const params=new URLSearchParams({part:'snippet',type:'video',videoCategoryId:'10',videoEmbeddable:'true',maxResults:'6',q:query})
+  const params=new URLSearchParams({q:query})
   if(token) params.set('pageToken',token)
   try {
-    const response=await fetch('https://www.googleapis.com/youtube/v3/search?'+params,{headers:{'X-Goog-Api-Key':key}})
+    const response=await fetch('/api/search?'+params, {redirect:'error'})
     const value=await response.json()
     if(searchId!==id) return
-    if(!response.ok) searchMessage=errorMessage(response.status,value.error)
+    if(!response.ok) searchMessage=searchError(value.error)
     else {
-      const items=value.items.filter(i=>/^[\w-]{11}$/.test(i.id.videoId)).map(i=>({
-        source:i.id.videoId,title:decodeTitle(i.snippet.title),by:i.snippet.channelTitle
+      const items=value.items.map(item=>({
+        source:item.source,title:decodeTitle(item.title),by:item.by
       }))
       const previousLength=results.length
       results.push(...items)
@@ -473,44 +441,33 @@ const audio=document.querySelector('audio')
 const files=new Map()
 const approved=new Set(data.publicDomain||[])
 let player,apiReady,active,requestNumber=0
-function requestItem(item,queue) {
-  if(item.local||approved.has(item.source)) {
-    if(queue) enqueue([item])
-    else openItem(item)
-    return
-  }
-  const link=el('a','View source ↗')
-  link.href='https://www.youtube.com/watch?v='+item.source
-  link.target='_blank'
-  link.rel='noopener'
-  const confirmItem=button('I confirm both are public domain',()=>{
-    approved.add(item.source)
+function reviewSources(items, proceed) {
+  const unchecked=items.filter(item=>!item.local&&!approved.has(item.source))
+  if(!unchecked.length) return proceed()
+  const details=unchecked.map(item=>{
+    const row=el('div',item.title,'sourceDetails')
+    if(item.by) row.append(el('small',item.by))
+    return row
+  })
+  const confirm=button('I confirm public domain status',()=>{
+    for(const item of unchecked) approved.add(item.source)
     data.publicDomain=Array.from(approved)
     save()
     dialog.close()
-    requestItem(item,queue)
+    proceed()
   })
-  confirmItem.className='primary'
-  modal('Check source',el('p','Only open material here when both the work and its recording are in the public domain. Check the source first. Otherwise use your own local files in Upcoming.'),link,confirmItem)
+  confirm.className='primary'
+  modal('Check source',...details,
+    el('p','Continue only if each work and its recording are in the public domain. You can also add your own local files in Upcoming.'),confirm)
+}
+function requestItem(item,queue) {
+  if(queue) return enqueue([item])
+  reviewSources([item],()=>openItem(item))
 }
 function enqueue(items) {
-  const unchecked=items.filter(n=>!n.local&&!approved.has(n.source))
-  if(unchecked.length) {
-    const links=unchecked.map(n=>{
-      const link=el('a',n.title+' ↗')
-      link.href='https://www.youtube.com/watch?v='+n.source
-      link.target='_blank'
-      link.rel='noopener'
-      return link
-    })
-    modal('Review city',el('p','Check each source. Only continue if all works and recordings below are in the public domain.'),...links,
-      button('I confirm all are public domain',()=>{
-        unchecked.forEach(n=>approved.add(n.source))
-        data.publicDomain=Array.from(approved)
-        enqueue(items)
-      }))
-    return
-  }
+  reviewSources(items,()=>addToQueue(items))
+}
+function addToQueue(items) {
   dialog.close()
   data.queue.push(...items.map(n=>({...n,qid:uid()})))
   save()
