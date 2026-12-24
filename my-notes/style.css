@@ -41,7 +41,7 @@ section,#corner,dialog{background:var(--paper);border:1px solid var(--rule);box-
 #banner:after{background:linear-gradient(90deg,#0c275cbb,transparent 72%),linear-gradient(0deg,#0d285c6b,transparent 70%)}
 .place{gap:9px}
 h1{font-size:24px;letter-spacing:-.65px}
-#date{margin-top:3px;opacity:.9;font-size:14px}
+#weatherStatus{margin-top:3px;opacity:.9;font-size:14px}
 .reading{gap:23px;margin:12px 0 18px}
 #temp{font-size:78px;line-height:1.05;font-weight:500;letter-spacing:-5px}
 #condition{font-size:20px;font-weight:650}
@@ -49,7 +49,6 @@ h1{font-size:24px;letter-spacing:-.65px}
 .metrics{gap:22px;font-size:14px}
 .metrics span{gap:7px}
 .metrics span+span{padding-left:20px;border-left:1px solid #fff6}
-#sample{position:absolute;top:24px;right:26px;font-size:12px;background:#18325b69;backdrop-filter:blur(12px);padding:6px 12px;border-radius:18px}
 #dashboard{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(360px,1fr);align-items:start;gap:22px;margin-top:22px}
 aside{min-width:0;display:grid;gap:22px}
 aside section{min-width:0}
@@ -65,11 +64,10 @@ aside section{min-width:0}
 .open b,#current,.tile b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .open b{font-size:16px;font-weight:650}
 small{display:block;font-size:13px;font-weight:450;color:var(--sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
-.open strong{margin-left:auto;min-width:46px;text-align:right;font-size:19px;font-weight:600}
 #more{margin-top:12px;background:var(--tint);color:var(--accent);font-size:14px;padding:12px;width:100%;flex-direction:row-reverse}
 #more:hover{filter:brightness(.96)}
 #more svg{width:16px}
-#strip{display:flex;overflow:auto;gap:8px;margin-top:17px;scrollbar-width:thin}
+#hours,#strip{display:flex;overflow:auto;gap:8px;margin-top:17px;scrollbar-width:thin}
 .tile{background:var(--bg);border-radius:14px;flex:1;min-width:58px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:9px;font-size:13px;color:var(--sub)}
 .tile:first-child{background:var(--tint);color:var(--accent)}
 .tile strong{color:var(--ink);font-size:17px}
@@ -87,7 +85,7 @@ small{display:block;font-size:13px;font-weight:450;color:var(--sub);margin-top:2
 .day span{width:110px;text-align:right}
 .weather{display:block;width:40px;height:38px;flex:none}
 #logo .weather{width:43px;height:43px}
-#strip .weather{width:34px;height:33px}
+#hours .weather{width:34px;height:33px}
 #results p{color:var(--sub);margin:24px 0}
 #status:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;z-index:8;width:max-content;max-width:90%}
 dialog{width:min(430px,92%);color:inherit;max-height:88dvh}
@@ -117,7 +115,6 @@ body.preview main{padding-bottom:340px}
   #units button{width:31px}
   main{padding-top:16px}
   #banner{padding:20px}
-  #sample{position:static;display:inline-block;margin-top:15px;margin-left:-4px}
   #temp{font-size:62px}
   #condition{font-size:17px}
   #banner:after{background:linear-gradient(90deg,#102955c4,#10295533)}
@@ -129,10 +126,43 @@ body.preview main{padding-bottom:340px}
   aside{margin-top:0}
   .open{gap:9px}
   .open b{font-size:14px}
-  .open strong{min-width:30px;font-size:16px}
+
   .row{gap:2px}
   .row>button:not(.open){padding:5px}
   .weather{width:32px}
   .tile{min-width:48px}
   .day b,.day span{width:80px}
+}
+#banner .bar{flex-wrap:wrap}
+#banner button{background:#142f5da6;border:1px solid #ffffff60;color:white;font-size:14px;padding:8px 14px}
+#banner button:hover{background:#163461}
+#retry{margin-top:16px}
+#hourly{margin-top:22px}
+#hours{padding-bottom:8px;scroll-snap-type:x proximity}
+#hours .tile{min-width:78px;scroll-snap-align:start}
+#hours .tile:first-child{background:var(--accent);color:var(--paper)}
+#hours .tile:first-child strong{color:inherit}
+.daySky,.locationBox{display:flex;align-items:center;gap:12px}
+.daySky{width:240px}
+.day span{white-space:nowrap}
+.matches button{width:100%;justify-content:flex-start}
+.matches{color:var(--sub)}
+.matches:empty{display:none}
+#results .open svg{color:var(--accent)}
+footer{text-align:center;color:var(--sub);margin-top:24px;font-size:14px}
+footer a{color:var(--accent);text-underline-offset:3px}
+@media(max-width:680px){
+  #banner .bar{gap:12px}
+  #banner .place{width:100%}
+  #banner h1{font-size:21px}
+  #weatherStatus{margin-top:12px}
+  #hourly{margin-top:15px}
+  #hourly h2,#forecast h2{font-size:17px}
+  #hours .tile{min-width:66px}
+  .day{font-size:13px;gap:6px}
+  .daySky{width:auto;flex:1;gap:5px;font-size:12px}
+  .day b,.day span{width:74px}
+  .daySky .weather{width:26px}
+  #temp{font-size:54px}
+  .reading{gap:14px}
 }

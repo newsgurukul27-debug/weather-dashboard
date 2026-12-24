@@ -76,20 +76,19 @@ function promptBox(title,label,initial,done) {
 }
 const storage='weather-v1'
 const keyName='weather-api-key'
-const cities=[
-  ['Zermatt','Switzerland',18,'Partly cloudy'],
-  ['New York','United States',22,'Sunny'],
-  ['London','United Kingdom',14,'Rain'],
-  ['Tokyo','Japan',26,'Partly cloudy'],
-  ['Paris','France',19,'Cloudy'],
-  ['Sydney','Australia',24,'Sunny'],
-  ['Mumbai','India',29,'Rain'],
-  ['Kyoto','Japan',23,'Partly cloudy'],
-  ['Toronto','Canada',16,'Cloudy'],
-  ['Lisbon','Portugal',24,'Sunny'],
-  ['Vancouver','Canada',15,'Rain'],
-  ['Rome','Italy',25,'Sunny'],
-  ['Singapore','Singapore',30,'Partly cloudy']
+const cities = [
+  ['New York','United States',40.7128,-74.006],
+  ['London','United Kingdom',51.5074,-0.1278],
+  ['Tokyo','Japan',35.6762,139.6503],
+  ['Paris','France',48.8566,2.3522],
+  ['Sydney','Australia',-33.8688,151.2093],
+  ['Mumbai','India',19.076,72.8777],
+  ['Kyoto','Japan',35.0116,135.7681],
+  ['Toronto','Canada',43.6532,-79.3832],
+  ['Lisbon','Portugal',38.7223,-9.1393],
+  ['Vancouver','Canada',49.2827,-123.1207],
+  ['Rome','Italy',41.9028,12.4964],
+  ['Singapore','Singapore',1.3521,103.8198]
 ]
 const photos={London:'london.jpg',Kyoto:'kyoto.jpg',Paris:'paris.jpg'}
 function readData() {
@@ -108,7 +107,7 @@ function readData() {
   }
   return {groups,items,queue:old.queue||[],publicDomain:old.publicDomain||[],
     theme:old.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),
-    unit:'C',place:0}
+    unit:'C'}
 }
 const data=readData()
 let forecast=false
@@ -120,7 +119,7 @@ let nextToken=''
 let lastQuery=''
 let loading=false
 
-function weather(kind) {
+function weather(kind, daylight = true) {
   const canvas=el('canvas','','weather')
   canvas.width=150
   canvas.height=140
@@ -129,7 +128,14 @@ function weather(kind) {
   const ctx=canvas.getContext('2d')
   ctx.scale(3,3)
   ctx.lineCap='round'
-  if(kind==='Sunny'||kind==='Partly cloudy') {
+  if(!daylight && (kind==='Sunny'||kind==='Partly cloudy')) {
+    ctx.fillStyle='#89a9ec'
+    ctx.save()
+    ctx.translate(9,4)
+    ctx.scale(1.4,1.4)
+    ctx.fill(new Path2D(paths.moon))
+    ctx.restore()
+  } else if(kind==='Sunny'||kind==='Partly cloudy') {
     const full=kind==='Sunny'
     ctx.save()
     ctx.translate(full?25:30,full?23:17)
@@ -153,13 +159,23 @@ function weather(kind) {
     ctx.restore()
   }
   if(kind!=='Sunny') {
-    if(kind==='Rain') ctx.translate(0,-6)
+    if(['Rain','Snow','Storm','Fog'].includes(kind)) ctx.translate(0,-6)
     const cloud=ctx.createLinearGradient(0,12,0,40)
     cloud.addColorStop(0,kind==='Partly cloudy'?'#bfe6ff':'#c0d3e7')
     cloud.addColorStop(1,kind==='Partly cloudy'?'#6ab2f8':'#879fbe')
     ctx.fillStyle=cloud
     ctx.fill(new Path2D('M12 39C0 39 0 22 11 22C15 7 34 11 36 24C48 22 49 39 38 39Z'))
-    if(kind==='Rain') {
+    if(kind==='Storm') {
+      ctx.fillStyle='#ffbf32'
+      ctx.fill(new Path2D('M24 30H32L25 40H30L17 52L21 42H16Z'))
+    } else if(kind==='Snow') {
+      ctx.fillStyle='#66a7f2'
+      for(const x of [14,24,34]) ctx.fillRect(x,44,4,4)
+    } else if(kind==='Fog') {
+      ctx.strokeStyle='#98afc5'
+      ctx.lineWidth=3
+      ctx.stroke(new Path2D('M8 44H38 M14 49H43'))
+    } else if(kind==='Rain') {
       ctx.strokeStyle='#519bf5'
       ctx.lineWidth=3
       ctx.stroke(new Path2D('M15 44l-2 5 M24 44l-2 6 M33 44l-2 5'))
@@ -168,19 +184,8 @@ function weather(kind) {
   return canvas
 }
 $('logo').append(weather('Partly cloudy'))
-function degree(temp) {
-  return (data.unit==='F'?Math.round(temp*1.8+32):temp)+'°'
-}
 function banner() {
-  const [city,country,temp,condition]=cities[data.place]
-  $('place').textContent=city+', '+country
-  $('date').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
-  $('temp').textContent=degree(temp)
-  $('condition').textContent=condition
-  $('range').textContent='H '+degree(temp+4)+'   ·   L '+degree(temp-6)
-  $('wind').replaceChildren(icon('wind'),'12 km/h')
-  $('humidity').replaceChildren(icon('drop'),'62%')
-  $('visibility').replaceChildren(icon('eye'),'10 km')
+  drawWeather()
   $('celsius').setAttribute('aria-pressed',data.unit==='C')
   $('fahrenheit').setAttribute('aria-pressed',data.unit==='F')
   document.documentElement.classList.toggle('dark',data.theme==='dark')
@@ -234,9 +239,6 @@ function reset() {
 function openGroup(group) {
   reset()
   selected=group
-  const index=cities.findIndex(c=>c[0]===group.name)
-  if(index>=0) data.place=index
-  save()
   render()
   $('locations').scrollIntoView({block:'nearest'})
 }
@@ -245,24 +247,23 @@ $('addFile').onclick=()=>$('file').click()
 $('reset').onclick=reset
 $('home').onclick=()=>{ if(forecast) restore(); else reset() }
 
-function rowButton(title,subtitle,kind,fn,temp) {
+function rowButton(title,subtitle,fn) {
   const open=button('',fn)
   open.className='open'
   const name=el('b',title)
   name.append(el('small',subtitle))
-  open.append(weather(kind),name)
-  if(temp!==undefined) open.append(el('strong',degree(temp)))
+  open.append(icon('pin'),name)
   return open
 }
-function resultRow(item,i) {
+function resultRow(item) {
   const row=el('div','','row')
   if(Array.isArray(item)) {
-    const [city,country,temp,kind]=item
+    const [city,country,latitude,longitude]=item
     const saved=data.groups.find(g=>g.name===city)
-    row.append(rowButton(city,country,kind,()=>{
-      preference('place',cities.indexOf(item))
+    row.append(rowButton(city,country,()=>{
+      chooseLocation({label:city+', '+country,latitude,longitude},true)
       window.scrollTo({top:0,behavior:'smooth'})
-    },temp))
+    }))
     const bookmark=button(saved?'Open '+city:'Save '+city,()=>{
       if(saved) return openGroup(saved)
       data.groups.push({id:uid(),name:city})
@@ -272,7 +273,7 @@ function resultRow(item,i) {
     if(saved) bookmark.replaceChildren(icon('bookmark','currentColor'))
     row.append(bookmark)
   } else {
-    row.append(rowButton(item.title,item.by,cities[i+1][3],()=>requestItem(item,false)),
+    row.append(rowButton(item.title,item.by,()=>requestItem(item,false)),
       button('Add to Upcoming',()=>requestItem(item,true),'plus'))
     if(selected) {
       row.append(button('Remove from city',()=>{
@@ -286,7 +287,7 @@ function resultRow(item,i) {
 }
 function currentList() {
   if(selected) return data.items.filter(item=>item.folder===selected.id)
-  return results??cities.slice(1)
+  return results??cities
 }
 function locations() {
   const list=currentList()
@@ -296,7 +297,7 @@ function locations() {
   $('reset').hidden=!selected&&results===null&&!page
   page=Math.min(page,Math.max(0,Math.ceil(list.length/6)-1))
   if(selected && list.length) container.append(button('Add all to Upcoming',()=>enqueue(list)))
-  list.slice(page*6,page*6+6).forEach((item,i)=>container.append(resultRow(item,i)))
+  list.slice(page*6,page*6+6).forEach(item=>container.append(resultRow(item)))
   if(!list.length||searchMessage&&results!==null) {
     const message=selected?'Save a location here using the bookmark beside a search result.':searchMessage
     container.append(el('p',message))
@@ -334,7 +335,6 @@ function savedCities() {
     const name=el('b',group.name)
     name.append(el('small',count||!city?count+(count===1?' location':' locations'):city[1]))
     open.append(name)
-    if(city) open.append(el('strong',degree(city[2])))
     row.append(open,button('Manage '+group.name,()=>{
       modal(group.name,button('Open city',()=>{dialog.close();openGroup(group)}),
         button('Rename city',()=>promptBox('Rename city','City name',group.name,value=>{
@@ -357,22 +357,12 @@ function savedCities() {
 function upcoming() {
   const strip=$('strip')
   strip.replaceChildren()
-  if(!data.queue.length) {
-    const hour=new Date().getHours()
-    for(let i=0;i<5;i++) {
-      const tile=el('div','','tile')
-      const h=(hour+i)%24
-      tile.append(i?(h%12||12)+(h>=12?' PM':' AM'):'Now',
-        weather(i?['','Sunny','Sunny','Partly cloudy','Cloudy'][i]:cities[data.place][3]),
-        el('strong',degree(cities[data.place][2]+[0,1,2,1,-1][i])))
-      strip.append(tile)
-    }
-  }
-  data.queue.forEach((item,i)=>{
+  if(!data.queue.length) strip.append(el('small','Add a search result or a local file.'))
+  data.queue.forEach(item=>{
     const tile=el('div','','tile entry')
     const open=button('',()=>requestItem(item,false))
     open.title=item.title
-    open.append(weather(cities[i%cities.length][3]),el('b',item.title))
+    open.append(icon('pin'),el('b',item.title))
     tile.append(open,button('Remove from Upcoming',()=>{
       data.queue=data.queue.filter(n=>n.qid!==item.qid)
       save()
@@ -381,21 +371,9 @@ function upcoming() {
     strip.append(tile)
   })
 }
-function days() {
-  $('days').replaceChildren()
-  for(let i=0;i<7;i++) {
-    const date=new Date()
-    date.setDate(date.getDate()+i)
-    const day=el('div','','day')
-    const high=cities[data.place][2]+[4,3,2,5,1,6,4][i]
-    day.append(el('b',i?date.toLocaleDateString('en-US',{weekday:'long'}):'Today'),
-      weather(i?cities[i][3]:cities[data.place][3]),el('span',degree(high-10)+' / '+degree(high)))
-    $('days').append(day)
-  }
-}
 function render() {
   banner()
-  if(forecast) return days()
+  if(forecast) return
   locations()
   savedCities()
   upcoming()
@@ -658,3 +636,4 @@ document.addEventListener('keydown',e=>{
 },true)
 save()
 render()
+startWeather()

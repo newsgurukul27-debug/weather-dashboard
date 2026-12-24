@@ -31,13 +31,13 @@ The browser stores the key in localStorage and sends it to Google in the X-Goog-
 
 ## Dashboard controls
 
-- The weather readings are sample data. Select a location to change the banner, switch between °C and °F, or use the moon or sun button to change the theme.
+- Open-Meteo supplies the weather without a key. Allow browser location access or start in Bengaluru. Choose **Change location** to look up a city or return to your current location. A city you choose is remembered in this browser. Current conditions, hourly temperatures and the seven-day outlook refresh every 15 minutes. Times use the selected location’s time zone. Switch between °C and °F or use the moon or sun button to change the theme.
 - Press **/** or click **Search city** and submit a query. Search uses YouTube category 10, with embedding enabled. **More locations** shows the next six results when available. The last page can contain fewer rows. **First locations** returns to the first page.
 - Click a result to review its source. Once you confirm public-domain status for both the work and recording, it can open in the corner card. Confirmations persist on this browser.
 - Select the bookmark beside a result to add it to a collection under **Saved cities**. Use **+** beside Saved cities to create one. Open a collection and choose **Add all to Upcoming** to queue the saved items.
-- Select **+** beside a result to add it to **Upcoming**. The strip shows sample hourly conditions when empty. Select its first queued item to start. The next item opens automatically when the current one ends. Browser autoplay rules may require a click. Embedding can also depend on region, age or uploader settings.
+- Select **+** beside a result to add it to **Upcoming**. Select its first queued item to start. The next item opens automatically when the current one ends. Browser autoplay rules may require a click. Embedding can also depend on region, age or uploader settings.
 - Select **+** beside Upcoming to add local files. These files stay on your device. Select them again after a refresh. Saved cities, remote queue entries, units and theme persist in this browser. Clearing site data removes them.
-- Press **Esc** to pause and display a seven-day sample forecast. Press **Esc** again or click **Back to locations** to return. Resume manually. Click the page outside the embedded frame first if the player has keyboard focus. The browser may handle Esc itself in full screen.
+- Press **Esc** to pause and display a seven-day forecast. Press **Esc** again or click **Back to locations** to return. Resume manually. Click the page outside the embedded frame first if the player has keyboard focus. The browser may handle Esc itself in full screen.
 
 ## GitHub Pages
 

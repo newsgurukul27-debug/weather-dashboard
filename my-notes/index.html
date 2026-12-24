@@ -7,6 +7,7 @@
   <title>Weather</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23ffbc28' cx='20' cy='12' r='10'/%3E%3Cpath fill='%236ab2f8' d='M8 29a7 7 0 0 1 0-14 9 9 0 0 1 17 3 5.5 5.5 0 0 1 0 11Z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
+  <script defer src="./weather.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -25,11 +26,24 @@
   </nav></header>
   <main>
     <section id="banner">
-      <div class="place"><span data-icon="pin"></span><h1 id="place"></h1></div>
-      <div id="date"></div>
-      <div class="reading"><strong id="temp"></strong><div><div id="condition"></div><div id="range"></div></div></div>
-      <div class="metrics"><span data-icon="wind" id="wind"></span><span data-icon="drop" id="humidity"></span><span data-icon="eye" id="visibility"></span></div>
-      <span id="sample">Sample forecast</span>
+      <div class="bar">
+        <div class="place"><span data-icon="pin"></span><h1 id="place">Finding location…</h1></div>
+        <button id="changeLocation" aria-haspopup="dialog">Change location</button>
+      </div>
+      <div id="weatherStatus" role="status">Loading weather…</div>
+      <button id="retry" hidden>Try again</button>
+      <div id="conditions" hidden>
+        <div class="reading"><strong id="temp"></strong><div><div id="condition"></div><div id="range"></div></div></div>
+        <div class="metrics">
+          <span id="wind" title="Wind speed"></span>
+          <span id="humidity" title="Relative humidity"></span>
+          <span id="visibility" title="Visibility"></span>
+        </div>
+      </div>
+    </section>
+    <section id="hourly" hidden>
+      <div class="bar"><h2>Hourly forecast</h2><button id="showWeek">7-day forecast →</button></div>
+      <div id="hours" tabindex="0" aria-label="Next 24 hours"></div>
     </section>
     <div id="dashboard">
       <section id="locations">
@@ -46,6 +60,7 @@
       <div class="bar"><h2>7-day forecast</h2><button id="back">Back to locations</button></div>
       <div id="days"></div>
     </section>
+    <footer>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></footer>
     <div id="status" role="status"></div>
   </main>
   <div id="corner" hidden>
