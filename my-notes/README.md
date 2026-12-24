@@ -1,6 +1,6 @@
 # Weather
 
-The dashboard uses Open-Meteo for weather and a Vercel function for YouTube Data API v3 search. The browser sends the query and optional page token to `/api/search`. The server supplies the credential and returns titles, channel names, IDs and pagination data. Successful search pages are cached for five minutes. Eligible public-domain recordings play in the official YouTube player below Locations. YouTube manages the controls and links within its frame.
+The dashboard uses Open-Meteo for weather and Vercel functions for Audius and YouTube search. Audius queries go to `/api/audius`. The browser sends YouTube queries and optional page tokens to `/api/search`. The server supplies the credential and returns titles, channel names, IDs and pagination data. Successful search pages are cached for five minutes. Eligible public-domain recordings play in the official YouTube player below Locations. YouTube manages the controls and links within its frame.
 
 ## Vercel deployment
 
@@ -21,11 +21,17 @@ The [live dashboard](https://weather-dashboard-seven-sandy.vercel.app/) deploys 
 3. Run `npx vercel dev`, sign in and link the existing project. To enable local search, set `YOUTUBE_API_KEY` for the Development environment in Vercel before starting. Open the local URL shown in Terminal.
 4. Press Control + C to stop the server.
 
+## Audio sources
+
+Choose **Audius** or **YouTube** in the **Search city** box. Audius uses the [official API](https://docs.audius.co/docs/api) to show the title and artist. The HTML audio player supports Play, Pause, seeking, Next and Upcoming. Direct Audius playback requires a streamable, ungated track explicitly marked CC0 or public domain. The server rechecks that license before redirecting the audio element to the official stream.
+
+For results marked **Use local file**, click the title or plus button and select a copy you have on your device. The browser pairs it with the result for this tab session. The file stays on your device. **Next** advances to the next queued item. **Esc** pauses the active player. YouTube retains its visible player below Locations.
+
 ## Dashboard controls
 
 - Open-Meteo supplies the weather without a key. Allow browser location access or start in Bengaluru. Choose **Change location** to look up a city or return to your current location. A city you choose is remembered in this browser. Current conditions, hourly temperatures and the seven-day outlook refresh every 15 minutes. Times use the selected location’s time zone. Switch between °C and °F or use the moon or sun button to change the theme.
-- Press **/** or click **Search city** and submit a query. Search shows embeddable videos in YouTube's relevance order for India across all categories. **More locations** shows the next six results when available. The last page can contain fewer rows. **First locations** returns to the first page.
-- Click a result to review its title and channel inside the dashboard. Once you confirm public-domain status for both the work and recording, it opens below Locations. **Close** stops playback. Confirmations persist on this browser.
+- Press **/** or click **Search city** and submit a query. YouTube search shows embeddable videos in YouTube's relevance order for India across all categories. **More locations** shows the next six results when available. The last page can contain fewer rows. **First locations** returns to the first page.
+- Click a YouTube result to review its title and channel inside the dashboard. Once you confirm public-domain status for both the work and recording, it opens below Locations. **Close** stops playback. Confirmations persist on this browser.
 - Select the bookmark beside a result to add it to a collection under **Saved cities**. Use **+** beside Saved cities to create one. Open a collection and choose **Add all to Upcoming** to queue the saved items.
 - Select **+** beside a result to add it to **Upcoming**. Select its first queued item to start. The next item opens automatically when the current one ends. Browser autoplay rules may require a click. Embedding can also depend on region, age or uploader settings.
 - Select **+** beside Upcoming to add local files. These files stay on your device. Select them again after a refresh. Saved cities, remote queue entries, units and theme persist in this browser. Clearing site data removes them.

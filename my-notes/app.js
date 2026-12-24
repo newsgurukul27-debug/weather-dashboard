@@ -1,5 +1,9 @@
 const $ = id => document.getElementById(id)
 const paths = {
+  play:'M6 4L20 12L6 20Z',
+  pause:'M6 5H10V19H6ZM14 5H18V19H14Z',
+  next:'M5 5L16 12L5 19ZM19 5V19',
+  upload:'M12 16V3M6 9L12 3L18 9M4 16V21H20V16',
   pin:'M20 10C20 16 12 22 12 22S4 16 4 10A8 8 0 1 1 20 10ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10Z',
   wind:'M2 8H12A3 3 0 1 0 9 5M2 12H19A3 3 0 1 0 16 9M4 16H13A3 3 0 1 1 10 19',
   drop:'M12 2C10 6 5 11 5 15A7 7 0 1 0 19 15C19 11 14 6 12 2Z',
@@ -244,12 +248,12 @@ $('addFile').onclick=()=>$('file').click()
 $('reset').onclick=reset
 $('home').onclick=()=>{ if(forecast) restore(); else reset() }
 
-function rowButton(title,subtitle,fn) {
+function rowButton(title,subtitle,fn,symbol='pin') {
   const open=button('',fn)
   open.className='open'
   const name=el('b',title)
   name.append(el('small',subtitle))
-  open.append(icon('pin'),name)
+  open.append(icon(symbol),name)
   return open
 }
 function resultRow(item) {
@@ -270,7 +274,10 @@ function resultRow(item) {
     if(saved) bookmark.replaceChildren(icon('bookmark','currentColor'))
     row.append(bookmark)
   } else {
-    row.append(rowButton(item.title,item.by,()=>requestItem(item,false)),
+    const localRequired=needsFile(item)
+    const label=localRequired ? item.by+' · Use local file' : item.by
+    const symbol=localRequired ? 'upload' : 'play'
+    row.append(rowButton(item.title,label,()=>requestItem(item,false),symbol),
       button('Add to Upcoming',()=>requestItem(item,true),'plus'))
     if(selected) {
       row.append(button('Remove from city',()=>{
@@ -354,12 +361,15 @@ function savedCities() {
 function upcoming() {
   const strip=$('strip')
   strip.replaceChildren()
+  $('next').disabled=!data.queue.length
+  $('showQueue').textContent='Queue ('+data.queue.length+')'
   if(!data.queue.length) strip.append(el('small','Add a search result or a local file.'))
   data.queue.forEach(item=>{
     const tile=el('div','','tile entry')
     const open=button('',()=>requestItem(item,false))
     open.title=item.title
-    open.append(icon('pin'),el('b',item.title))
+    open.append(icon('play'),el('b',item.title))
+    if(item.by) open.append(el('small',item.by))
     tile.append(open,button('Remove from Upcoming',()=>{
       data.queue=data.queue.filter(n=>n.qid!==item.qid)
       save()
@@ -381,6 +391,13 @@ function searchControls() {
 }
 $('query').oninput=searchControls
 let searchId=0
+$('provider').value=data.provider==='youtube'?'youtube':'audius'
+$('provider').onchange=()=>{
+  data.provider=$('provider').value
+  save()
+  if($('query').value.trim()) search()
+  else reset()
+}
 function searchError(code) {
   if(code==='quota') return 'Search quota used up. Please try again after the daily reset.'
   if(code==='configuration') return 'Search is unavailable until the site owner completes server setup.'
@@ -408,13 +425,15 @@ async function search(token='') {
   render()
   const params=new URLSearchParams({q:query})
   if(token) params.set('pageToken',token)
+  const audius=$('provider').value==='audius'
+  const endpoint=audius?'/api/audius':'/api/search'
   try {
-    const response=await fetch('/api/search?'+params, {redirect:'error'})
+    const response=await fetch(endpoint+'?'+params, {redirect:'error'})
     const value=await response.json()
     if(searchId!==id) return
     if(!response.ok) searchMessage=searchError(value.error)
     else {
-      const items=value.items.map(item=>({
+      const items=audius?value.items:value.items.map(item=>({
         source:item.source,title:decodeTitle(item.title),by:item.by
       }))
       const previousLength=results.length
@@ -439,11 +458,13 @@ $('query').oninput=()=>{
 }
 const audio=document.querySelector('audio')
 const files=new Map()
+const isAudius=item=>item.source.startsWith('audius:')
+const needsFile=item=>isAudius(item)&&!item.streamable&&!files.has(item.source)
 const approved=new Set(data.publicDomain||[])
 let player,apiReady,requestNumber=0
 let allowAutoplay=false
 function reviewSources(items, proceed) {
-  const unchecked=items.filter(item=>!item.local&&!approved.has(item.source))
+  const unchecked=items.filter(item=>!item.local&&!isAudius(item)&&!approved.has(item.source))
   if(!unchecked.length) return proceed()
   const details=unchecked.map(item=>{
     const row=el('div',item.title,'sourceDetails')
@@ -462,11 +483,29 @@ function reviewSources(items, proceed) {
     el('p','Continue only if each work and its recording are in the public domain. You can also add your own local files in Upcoming.'),confirm)
 }
 function requestItem(item,queue) {
+  if(needsFile(item)) {
+    const picker=$('matchFile')
+    picker.value=''
+    picker.onchange=()=>{
+      const file=picker.files[0]
+      if(!file) return
+      files.set(item.source,URL.createObjectURL(file))
+      render()
+      requestItem(item,queue)
+    }
+    picker.click()
+    return
+  }
   if(queue) return enqueue([item])
   reviewSources([item],()=>openItem(item))
 }
 function enqueue(items) {
-  reviewSources(items,()=>addToQueue(items))
+  const playable=items.filter(item=>!needsFile(item))
+  if(!playable.length) return notify('Choose a local file for each of these items first.')
+  reviewSources(playable,()=>{
+    addToQueue(playable)
+    if(playable.length<items.length) notify('Added available items. Others need a local file.')
+  })
 }
 function addToQueue(items) {
   dialog.close()
@@ -485,7 +524,41 @@ $('file').onchange=()=>{
   if(items.length) enqueue(items)
 }
 // Local file access expires when this page closes.
-data.queue=data.queue.filter(n=>!n.local)
+data.queue=data.queue.filter(n=>!n.local&&!needsFile(n))
+
+function clock(seconds) {
+  return Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
+}
+function syncAudio() {
+  const length=Number.isFinite(audio.duration)?audio.duration:0
+  $('elapsed').textContent=clock(audio.currentTime)
+  $('duration').textContent=clock(length)
+  $('seek').disabled=!length
+  $('seek').max=length||1
+  $('seek').value=audio.currentTime
+  $('playPause').replaceChildren(icon(audio.paused?'play':'pause','currentColor'))
+  $('playPause').setAttribute('aria-label',audio.paused?'Play':'Pause')
+}
+function playAudio() {
+  const ticket=requestNumber
+  $('audioStatus').textContent=''
+  audio.play().catch(error=>{
+    if(ticket!==requestNumber||forecast||error.name==='AbortError') return
+    $('audioStatus').textContent=error.name==='NotAllowedError'
+      ?'Press Play to start.':'Audio unavailable. Try another item or a local file.'
+  })
+}
+audio.onplay=()=>{
+  if(forecast) audio.pause()
+  syncAudio()
+}
+audio.onpause=audio.onloadedmetadata=audio.ontimeupdate=syncAudio
+audio.onerror=()=>{
+  if(audio.hasAttribute('src')) $('audioStatus').textContent='Audio unavailable. Try another item or a local file.'
+}
+$('seek').oninput=()=>{ audio.currentTime=Number($('seek').value) }
+$('playPause').onclick=()=>audio.paused?playAudio():audio.pause()
+$('showQueue').onclick=()=>$('strip').scrollIntoView({block:'center'})
 function loadAPI() {
   if(apiReady) return apiReady
   apiReady=new Promise((resolve,reject)=>{
@@ -518,14 +591,16 @@ async function openItem(item) {
     render()
   }
   $('playerCard').hidden=false
-  $('embed').hidden=!!item.local
-  audio.hidden=!item.local
+  const audioOnly=item.local||isAudius(item)
+  $('embed').hidden=audioOnly
+  $('audioControls').hidden=!audioOnly
   $('playerCard').scrollIntoView({block:'nearest'})
-  if(item.local) {
-    audio.src=files.get(item.source)
-    audio.play().catch(()=>{
-      if(ticket===requestNumber && allowAutoplay) notify('Use the preview controls to continue.')
-    })
+  if(audioOnly) {
+    $('trackName').textContent=item.title
+    $('artist').textContent=item.by||'Local file'
+    audio.src=files.get(item.source)||'/api/audius?track='+encodeURIComponent(item.source.slice(7))
+    syncAudio()
+    playAudio()
     return
   }
   try {
@@ -552,11 +627,7 @@ async function openItem(item) {
 function nextItem() {
   if(forecast) return
   if(!data.queue.length) { closeItem(); return }
-  const item=data.queue[0]
-  if(!item.local && !approved.has(item.source)) {
-    closeItem()
-    requestItem(item,false)
-  } else openItem(item)
+  requestItem(data.queue[0],false)
 }
 audio.onended=nextItem
 $('close').onclick=closeItem
