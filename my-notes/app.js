@@ -440,7 +440,8 @@ $('query').oninput=()=>{
 const audio=document.querySelector('audio')
 const files=new Map()
 const approved=new Set(data.publicDomain||[])
-let player,apiReady,active,requestNumber=0
+let player,apiReady,requestNumber=0
+let allowAutoplay=false
 function reviewSources(items, proceed) {
   const unchecked=items.filter(item=>!item.local&&!approved.has(item.source))
   if(!unchecked.length) return proceed()
@@ -498,32 +499,33 @@ function loadAPI() {
 }
 function closeItem() {
   requestNumber++
-  active=null
+  allowAutoplay=false
   player?.destroy()
   player=null
   audio.pause()
   audio.removeAttribute('src')
   audio.load()
   $('embed').replaceChildren()
-  $('corner').hidden=true
-  document.body.classList.remove('preview')
+  $('playerCard').hidden=true
 }
 async function openItem(item) {
   closeItem()
   const ticket=requestNumber
-  active=item
+  allowAutoplay=true
   if(item.qid) {
     data.queue=data.queue.filter(n=>n.qid!==item.qid)
     save()
     render()
   }
-  $('corner').hidden=false
-  document.body.classList.add('preview')
-  $('current').textContent=item.title
+  $('playerCard').hidden=false
+  $('embed').hidden=!!item.local
   audio.hidden=!item.local
+  $('playerCard').scrollIntoView({block:'nearest'})
   if(item.local) {
     audio.src=files.get(item.source)
-    audio.play().catch(()=>notify('Use the controls in the corner to continue.'))
+    audio.play().catch(()=>{
+      if(ticket===requestNumber && allowAutoplay) notify('Use the preview controls to continue.')
+    })
     return
   }
   try {
@@ -532,11 +534,11 @@ async function openItem(item) {
     const host=el('div')
     $('embed').append(host)
     player=new YT.Player(host,{
-      width:'100%',height:205,videoId:item.source,
+      width:'100%',height:'100%',videoId:item.source,
       playerVars:{origin:location.origin,playsinline:1,autoplay:0},
       events:{
-        onReady:e=>{ if(!forecast && ticket===requestNumber) e.target.playVideo() },
-        onAutoplayBlocked:()=>notify('Use the controls in the corner to continue.'),
+        onReady:e=>{ if(allowAutoplay && !forecast && ticket===requestNumber) e.target.playVideo() },
+        onAutoplayBlocked:()=>notify('Use the preview controls to continue.'),
         onError:()=>notify('This preview is unavailable. Try another item.'),
         onStateChange:e=>{
           if(ticket!==requestNumber) return
@@ -567,14 +569,13 @@ function toggleForecast(enabled) {
   if(enabled) {
     scrollPosition=window.scrollY
     $('status').textContent=''
+    allowAutoplay=false
     audio.pause()
     player?.pauseVideo?.()
   }
   $('dashboard').hidden=enabled
   $('search').hidden=enabled
   $('forecast').hidden=!enabled
-  $('corner').hidden=enabled||!active
-  document.body.classList.toggle('preview',!!active&&!enabled)
   render()
   window.scrollTo(0,enabled?0:scrollPosition)
 }

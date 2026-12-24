@@ -1,4 +1,13 @@
-// Vercel Node function. Only return the fields the dashboard displays.
+// Share successful pages across requests on a warm instance and at Vercel's edge.
+const cache = new Map()
+const lifetime = 300
+const maxPages = 128
+
+function sendPage(res, page, seconds) {
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, max-age=' + seconds)
+  return res.status(200).json(page)
+}
+
 module.exports = async function search(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'GET') {
@@ -18,10 +27,16 @@ module.exports = async function search(req, res) {
   if (!key) return res.status(503).json({error:'configuration'})
 
   const params = new URLSearchParams({
-    part:'snippet', type:'video', videoCategoryId:'10', videoEmbeddable:'true',
+    part:'snippet', type:'video', order:'relevance', regionCode:'IN', videoEmbeddable:'true',
     maxResults:'6', q:q.trim(), fields:'nextPageToken,items(id/videoId,snippet(title,channelTitle))'
   })
   if (pageToken) params.set('pageToken', pageToken)
+  const cacheKey = params.toString()
+  const cached = cache.get(cacheKey)
+  if (cached && cached.expires > Date.now()) {
+    return sendPage(res, cached.page, Math.floor((cached.expires - Date.now()) / 1000))
+  }
+  cache.delete(cacheKey)
   try {
     const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params, {
       headers: {'X-Goog-Api-Key':key},
@@ -46,8 +61,10 @@ module.exports = async function search(req, res) {
       title:item.snippet.title,
       by:item.snippet.channelTitle
     }))
-    res.setHeader('Vercel-CDN-Cache-Control', 'public, max-age=300')
-    return res.status(200).json({items, nextPageToken:result.nextPageToken || ''})
+    const page = {items, nextPageToken:result.nextPageToken || ''}
+    if (cache.size >= maxPages) cache.delete(cache.keys().next().value)
+    cache.set(cacheKey, {page, expires:Date.now() + lifetime * 1000})
+    return sendPage(res, page, lifetime)
   } catch {
     return res.status(502).json({error:'upstream'})
   }

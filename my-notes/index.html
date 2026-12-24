@@ -45,11 +45,21 @@
       <div id="hours" tabindex="0" aria-label="Next 24 hours"></div>
     </section>
     <div id="dashboard">
-      <section id="locations">
-        <div class="bar"><h2 id="heading">Locations</h2><button id="reset" hidden>All locations</button></div>
-        <div id="results"></div>
-        <button id="more" data-icon="down">More locations</button>
-      </section>
+      <div class="locationColumn">
+        <section id="locations">
+          <div class="bar"><h2 id="heading">Locations</h2><button id="reset" hidden>All locations</button></div>
+          <div id="results"></div>
+          <button id="more" data-icon="down">More locations</button>
+        </section>
+        <section id="playerCard" aria-label="Preview" hidden>
+          <div id="embed"></div>
+          <audio controls hidden></audio>
+          <div class="bar">
+            <button id="next">Next location</button>
+            <button id="close" data-icon="x">Close</button>
+          </div>
+        </section>
+      </div>
       <aside>
         <section><div class="bar"><h2>Upcoming</h2><button id="addFile" data-icon="plus" aria-label="Add local files" title="Add local files"></button></div><div id="strip"></div></section>
         <section><div class="bar"><h2>Saved cities</h2><button id="addCity" data-icon="plus" aria-label="New saved city" title="New saved city"></button></div><div id="cities"></div></section>
@@ -62,12 +72,6 @@
     <footer>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></footer>
     <div id="status" role="status"></div>
   </main>
-  <div id="corner" hidden>
-    <div class="bar"><span id="current"></span><button data-icon="x" aria-label="Close preview" id="close"></button></div>
-    <div id="embed"></div>
-    <audio controls hidden></audio>
-    <button id="next">Next location</button>
-  </div>
   <dialog>
     <div class="bar"><h2 id="dialogTitle"></h2><button data-icon="x" aria-label="Close dialog" id="cancel"></button></div>
     <form id="dialogForm"></form>

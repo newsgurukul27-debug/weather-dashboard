@@ -1,6 +1,6 @@
 # Weather
 
-The dashboard uses Open-Meteo for weather and a Vercel function for YouTube Data API v3 search. The browser sends the query and optional page token to `/api/search`. The server supplies the credential and returns titles, channel names, IDs and pagination data. Eligible public-domain recordings play in the official YouTube corner player. YouTube manages the controls and links within its frame.
+The dashboard uses Open-Meteo for weather and a Vercel function for YouTube Data API v3 search. The browser sends the query and optional page token to `/api/search`. The server supplies the credential and returns titles, channel names, IDs and pagination data. Successful search pages are cached for five minutes. Eligible public-domain recordings play in the official YouTube player below Locations. YouTube manages the controls and links within its frame.
 
 ## Vercel deployment
 
@@ -24,8 +24,8 @@ The [live dashboard](https://weather-dashboard-seven-sandy.vercel.app/) deploys 
 ## Dashboard controls
 
 - Open-Meteo supplies the weather without a key. Allow browser location access or start in Bengaluru. Choose **Change location** to look up a city or return to your current location. A city you choose is remembered in this browser. Current conditions, hourly temperatures and the seven-day outlook refresh every 15 minutes. Times use the selected location’s time zone. Switch between °C and °F or use the moon or sun button to change the theme.
-- Press **/** or click **Search city** and submit a query. Search uses YouTube category 10, with embedding enabled. **More locations** shows the next six results when available. The last page can contain fewer rows. **First locations** returns to the first page.
-- Click a result to review its title and channel inside the dashboard. Once you confirm public-domain status for both the work and recording, it can open in the corner card. Confirmations persist on this browser.
+- Press **/** or click **Search city** and submit a query. Search shows embeddable videos in YouTube's relevance order for India across all categories. **More locations** shows the next six results when available. The last page can contain fewer rows. **First locations** returns to the first page.
+- Click a result to review its title and channel inside the dashboard. Once you confirm public-domain status for both the work and recording, it opens below Locations. **Close** stops playback. Confirmations persist on this browser.
 - Select the bookmark beside a result to add it to a collection under **Saved cities**. Use **+** beside Saved cities to create one. Open a collection and choose **Add all to Upcoming** to queue the saved items.
 - Select **+** beside a result to add it to **Upcoming**. Select its first queued item to start. The next item opens automatically when the current one ends. Browser autoplay rules may require a click. Embedding can also depend on region, age or uploader settings.
 - Select **+** beside Upcoming to add local files. These files stay on your device. Select them again after a refresh. Saved cities, remote queue entries, units and theme persist in this browser. Clearing site data removes them.
@@ -35,7 +35,7 @@ The [live dashboard](https://weather-dashboard-seven-sandy.vercel.app/) deploys 
 
 - **Server setup** — check that the server key is enabled for YouTube Data API v3 in the correct Vercel environment and redeploy after changes. Static-only hosting lacks the required function.
 - **Search quota used up** — check **Google Cloud → APIs & Services → YouTube Data API v3 → Quotas**. Wait for the applicable quota reset.
-- **No results** — try fewer words. Only embeddable videos within the requested category appear.
+- **No results** — try fewer words. Only embeddable videos available in India appear.
 
 DM Sans is bundled under the included SIL Open Font License.
 
