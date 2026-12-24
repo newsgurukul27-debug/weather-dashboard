@@ -1,11 +1,11 @@
-@font-face{font-family:DM;src:url(dm.ttf);font-weight:100 1000}
+@font-face{font-family:DM;src:url(dm.woff2);font-weight:100 1000}
 :root{
   --bg:#f3f6fb;--paper:white;--ink:#192943;--sub:#62728b;--rule:#e8edf5;
-  --accent:#2768d5;--tint:#ebf3ff;--image:url(day.jpg);color-scheme:light
+  --accent:#2768d5;--tint:#ebf3ff;--image:url(day.webp);color-scheme:light
 }
 :root.dark{
   --bg:#0e1626;--paper:#192538;--ink:#edf4ff;--sub:#a9bbd3;--rule:#2d3d54;
-  --accent:#8bb8ff;--tint:#233955;--image:url(night.jpg);color-scheme:dark
+  --accent:#8bb8ff;--tint:#233955;--image:url(night.webp);color-scheme:dark
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
