@@ -2,6 +2,12 @@
 
 A static weather-themed search page built with HTML, CSS and JavaScript. Search uses YouTube Data API v3. The corner viewer uses the official YouTube IFrame Player API for material you confirm is public domain, including both the work and the recording. Results include protected recordings, so check the source before confirming. For other items, use the source link or add local files you have permission to play. YouTube controls, branding and titles appear inside its own player.
 
+## Vercel deployment
+
+The [live dashboard](https://weather-dashboard-seven-sandy.vercel.app/) deploys from the `main` branch of [weather-dashboard](https://github.com/newsgurukul27-debug/weather-dashboard). In Vercel, open **Settings → Build and Deployment**. Keep Root Directory at the repository root, select **Other** as the framework, leave Build Command empty and use `my-notes` as Output Directory. The repository's `vercel.json` sets the static output. Keep `index.html`, `style.css`, `app.js`, the font and images together in that directory.
+
+For the live dashboard, add `https://weather-dashboard-seven-sandy.vercel.app/*` to your API key's allowed websites. Enter the key in **Settings** in the browser where you want to search.
+
 ## Run on a Mac mini
 
 1. Download the ZIP and double-click it in Finder. Open the extracted folder containing index.html.
