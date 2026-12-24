@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Weather</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23ffbc28' cx='20' cy='12' r='10'/%3E%3Cpath fill='%236ab2f8' d='M8 29a7 7 0 0 1 0-14 9 9 0 0 1 17 3 5.5 5.5 0 0 1 0 11Z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header><nav>
+    <button id="home"><span id="logo"></span>Weather</button>
+    <form id="search">
+      <span data-icon="search"></span>
+      <input type="search" aria-label="Search city" placeholder="Search city" id="query" autocomplete="off" maxlength="180">
+      <kbd>/</kbd><button id="submit" class="primary" hidden>Search</button>
+    </form>
+    <div class="tools">
+      <div id="units"><button id="celsius">°C</button><button id="fahrenheit">°F</button></div>
+      <button id="theme" aria-label="Toggle dark mode"></button>
+      <button id="settings" aria-label="Settings" data-icon="gear"></button>
+    </div>
+  </nav></header>
+  <main>
+    <section id="banner">
+      <div class="place"><span data-icon="pin"></span><h1 id="place"></h1></div>
+      <div id="date"></div>
+      <div class="reading"><strong id="temp"></strong><div><div id="condition"></div><div id="range"></div></div></div>
+      <div class="metrics"><span data-icon="wind" id="wind"></span><span data-icon="drop" id="humidity"></span><span data-icon="eye" id="visibility"></span></div>
+      <span id="sample">Sample forecast</span>
+    </section>
+    <div id="dashboard">
+      <section id="locations">
+        <div class="bar"><h2 id="heading">Locations</h2><button id="reset" hidden>All locations</button></div>
+        <div id="results"></div>
+        <button id="more" data-icon="down">More locations</button>
+      </section>
+      <aside>
+        <section><div class="bar"><h2>Upcoming</h2><button id="addFile" data-icon="plus" aria-label="Add local files" title="Add local files"></button></div><div id="strip"></div></section>
+        <section><div class="bar"><h2>Saved cities</h2><button id="addCity" data-icon="plus" aria-label="New saved city" title="New saved city"></button></div><div id="cities"></div></section>
+      </aside>
+    </div>
+    <section id="forecast" hidden>
+      <div class="bar"><h2>7-day forecast</h2><button id="back">Back to locations</button></div>
+      <div id="days"></div>
+    </section>
+    <div id="status" role="status"></div>
+  </main>
+  <div id="corner" hidden>
+    <div class="bar"><span id="current"></span><button data-icon="x" aria-label="Close preview" id="close"></button></div>
+    <div id="embed"></div>
+    <audio controls hidden></audio>
+    <button id="next">Next location</button>
+  </div>
+  <dialog>
+    <div class="bar"><h2 id="dialogTitle"></h2><button data-icon="x" aria-label="Close dialog" id="cancel"></button></div>
+    <form id="dialogForm"></form>
+  </dialog>
+  <input id="file" type="file" accept="audio/*" multiple hidden>
+</body>
+</html>

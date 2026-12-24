@@ -1,0 +1,13 @@
+.venv/
+.private/
+projects/
+__pycache__/
+*.log
+*.zip
+.test/
+.DS_Store
+.env
+.env.*
+.vercel/
+*.pem
+*.key
