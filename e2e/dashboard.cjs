@@ -56,15 +56,19 @@ async function checkDashboard(browser, baseURL, prepare = async () => {}) {
         const token = searchParams.get('pageToken')
         const audius = pathname === '/api/audius'
         queries.push([pathname, ...searchParams])
-        if (query === 'quota') return Response.json({error:'quota'}, {status:429})
-        if (query === 'nothing' || (audius && query === 'fallback')) return Response.json({items:[]})
+        if (audius && (query.startsWith('fallback') || query === 'slow fallback')) {
+          return Response.json({items:[]})
+        }
+        if (query === 'quota' || query === 'fallback quota') return Response.json({error:'quota'}, {status:429})
+        if (query === 'nothing' || query === 'fallback empty') return Response.json({items:[]})
+        if (query === 'fallback offline') throw new TypeError('Network unavailable')
         const names = token ? ['B','A'] : query === 'short page' ? ['C','D'] : ['Z','G','F','E','C','D']
         const items = names.map(name => ({
           source:audius ? 'audius:' + name : name + '0000000000',
-          title:name + ' ' + query, by:'Artist ' + name, streamable:true
+          title:name + ' ' + query, by:(audius ? 'Artist ' : 'Channel ') + name, streamable:true
         }))
         // Deliberately ignore abort so a stale success or failure reaches the app.
-        if (query.startsWith('slow')) {
+        if ((!audius && query.startsWith('slow')) || (token && query === 'fallback')) {
           window.oldSignal = options.signal
           return new Promise(resolve => {
             window.release = () => resolve(query === 'slow error'
@@ -174,11 +178,37 @@ async function checkDashboard(browser, baseURL, prepare = async () => {}) {
     }
     await p.click('#close')
     check(await p.locator('#playerCard').isHidden(), 'close')
-    await box.fill('fallback')
+    await submit('slow source switch')
     await source.selectOption('audius')
+    check(await p.evaluate(() => oldSignal.aborted), 'abort on source change')
+    await p.evaluate(() => release())
+    equal(await lastRequest(), ['/api/audius',['q','slow source switch']], 'same text after switch')
+    equal(await p.locator('#results .row small').first().innerText(), 'Artist Z', 'Audius result')
+    equal(await p.innerText('#searchSource'), 'Audius · slow source switch', 'source label')
+    passed.push('switch source during search')
+    await submit('slow fallback')
+    await submit('fallback')
+    await p.evaluate(() => release())
+    equal((await titles())[0], 'Z fallback', 'late fallback response')
     equal(await p.evaluate(() => queries.slice(-2)), [
       ['/api/audius',['q','fallback']], ['/api/search',['q','fallback']]
     ], 'empty Audius fallback')
+    await p.click('#more')
+    equal(await lastRequest(), ['/api/search',['q','fallback'],['pageToken','next+page=']], 'fallback next page')
+    await submit('new search')
+    await p.evaluate(() => release())
+    equal((await titles())[0], 'Z new search', 'late next page')
+    equal((await titles()).length, 6, 'latest search length')
+    passed.push('late fallback and page responses')
+    for (const [q, message] of [['fallback quota','Search quota used up'], ['fallback empty','No results'],
+                                ['fallback offline','Could not connect']]) {
+      await submit(q)
+      equal(await lastRequest(), ['/api/search',['q',q]], 'YouTube fallback')
+      check((await p.innerText('#searchSource')).startsWith('YouTube'), 'fallback source for ' + q)
+      check((await p.innerText('#results')).includes(message), q)
+      equal(await titles(), [], 'stale rows after ' + q)
+      passed.push(q)
+    }
     await submit('મેઘ  & rain')
     equal(await lastRequest(), ['/api/audius',['q','મેઘ  & rain']], 'Audius query')
     await p.locator('#results .open').first().click()

@@ -310,7 +310,7 @@ function locations() {
   $('searchSource').textContent=''
   if(lastQuery) {
     const provider=$('provider').selectedOptions[0].textContent
-    const source=youtubeFallback?'No Audius matches. Showing YouTube results':provider
+    const source=youtubeFallback?'YouTube (no Audius matches)':provider
     $('searchSource').textContent=source+' · '+lastQuery
   }
   $('reset').hidden=!selected&&resultPages===null&&!page
@@ -450,11 +450,10 @@ async function search(token='') {
     let value=await fetchResults(youtubeFallback?'youtube':provider,query,token,request.signal)
     if(pendingSearch!==request) return
     if(!token && provider==='audius' && !value.error && value.items.length===0) {
-      searchMessage='No Audius matches. Checking YouTube…'
+      youtubeFallback=true
       locations()
       value=await fetchResults('youtube',query,'',request.signal)
       if(pendingSearch!==request) return
-      youtubeFallback=!!value.items?.length
     }
     if(value.error) searchMessage=searchError(value.error)
     else {
