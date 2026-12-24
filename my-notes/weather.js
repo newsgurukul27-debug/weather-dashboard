@@ -240,7 +240,7 @@ function locationPicker() {
         matches.append(button('Search with ' + $('provider').selectedOptions[0].textContent, () => {
           dialog.close()
           if (forecast) restore()
-          $('query').value = name
+          $('query').value = input.value
           searchControls()
           search()
         }))

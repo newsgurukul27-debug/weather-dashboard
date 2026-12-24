@@ -57,7 +57,7 @@ aside,.locationColumn{min-width:0;display:grid;gap:22px}
 #addFile,#addCity{background:var(--tint);border-radius:50%;padding:6px}
 #results,#cities,#days{margin-top:9px}
 #locations{scroll-margin-top:14px}
-#searchSource{overflow-wrap:anywhere}
+#searchSource{overflow-wrap:anywhere;white-space:pre-wrap}
 .matches button:only-child{color:var(--accent)}
 .row,.city,.day{gap:9px;min-height:64px}
 .row+.row,.city+.city,.day+.day{border-top:1px solid var(--rule)}

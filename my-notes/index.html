@@ -15,11 +15,11 @@
     <button id="home"><span id="logo"></span>Weather</button>
     <form id="search">
       <select id="provider" aria-label="Search source">
-        <option value="audius">Audius</option>
         <option value="youtube">YouTube</option>
+        <option value="audius">Audius</option>
       </select>
       <span data-icon="search"></span>
-      <input type="search" aria-label="Search city" title="Search by song title or artist" placeholder="Search city" id="query" autocomplete="off" maxlength="180">
+      <input type="search" aria-label="Search city" title="Search by song title or artist" placeholder="Search city" id="query" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <kbd>/</kbd><button id="submit" class="primary" hidden>Search</button>
     </form>
     <div class="tools">

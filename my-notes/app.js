@@ -113,13 +113,13 @@ function readData() {
 const data=readData()
 let forecast=false
 let selected=null
-let results=null
+let resultPages=null
 let searchMessage=''
 let page=0
 let nextToken=''
 let lastQuery=''
 let youtubeFallback=false
-let loading=false
+let pendingSearch=null
 
 function weather(kind, daylight = true) {
   const canvas=el('canvas','','weather')
@@ -227,14 +227,20 @@ function saveTo(item) {
   modal('Saved cities',...data.groups.map(group=>button(group.name,()=>store(group))),
     button('＋ New saved city',()=>addCity(store)))
 }
-function reset() {
-  searchId++
+function clearSearch() {
+  pendingSearch?.abort()
+  pendingSearch=null
   youtubeFallback=false
   selected=null
-  results=null
+  resultPages=[]
+  lastQuery=''
   nextToken=''
-  loading=false
+  searchMessage=''
   page=0
+}
+function reset() {
+  clearSearch()
+  resultPages=null
   $('query').value=''
   searchControls()
   render()
@@ -291,39 +297,40 @@ function resultRow(item) {
   }
   return row
 }
-function currentList() {
-  if(selected) return data.items.filter(item=>item.folder===selected.id)
-  return results??cities
-}
 function locations() {
-  const list=currentList()
+  const list=selected?data.items.filter(item=>item.folder===selected.id):cities
+  // A provider can return fewer than six items even when it has a next page.
+  const pageCount=resultPages?.length??Math.ceil(list.length/6)
+  page=Math.min(page,Math.max(0,pageCount-1))
+  const items=resultPages===null?list.slice(page*6,page*6+6):resultPages[page]||[]
   const container=$('results')
   container.replaceChildren()
   $('heading').textContent=selected?.name||'Locations'
-  $('searchSource').hidden=results===null
-  if(results!==null) {
+  $('searchSource').hidden=!lastQuery
+  $('searchSource').textContent=''
+  if(lastQuery) {
     const provider=$('provider').selectedOptions[0].textContent
     const source=youtubeFallback?'No Audius matches. Showing YouTube results':provider
     $('searchSource').textContent=source+' · '+lastQuery
   }
-  $('reset').hidden=!selected&&results===null&&!page
-  page=Math.min(page,Math.max(0,Math.ceil(list.length/6)-1))
+  $('reset').hidden=!selected&&resultPages===null&&!page
   if(selected && list.length) container.append(button('Add all to Upcoming',()=>enqueue(list)))
-  list.slice(page*6,page*6+6).forEach(item=>container.append(resultRow(item)))
-  if(!list.length||searchMessage&&results!==null) {
+  items.forEach(item=>container.append(resultRow(item)))
+  if(!items.length||searchMessage) {
     const message=selected?'Save a location here using the bookmark beside a search result.':searchMessage
     container.append(el('p',message))
   }
-  $('more').hidden=!(page||list.length>6||nextToken)
-  $('more').disabled=loading
-  const end=(page+1)*6>=list.length&&!nextToken
+  $('more').hidden=pageCount<=1&&!nextToken
+  $('more').disabled=!!pendingSearch
+  const end=page+1>=pageCount&&!nextToken
   $('more').replaceChildren(icon('down'),end?'First locations':'More locations')
-}
-$('more').onclick=()=>{
-  if((page+1)*6<currentList().length) page++
-  else if(nextToken) return search(nextToken)
-  else page=0
-  locations()
+  $('more').onclick=()=>{
+    if(page+1<pageCount) page++
+    else if(nextToken) return search(nextToken)
+    else page=0
+    searchMessage=''
+    locations()
+  }
 }
 function savedCities() {
   $('cities').replaceChildren()
@@ -399,8 +406,7 @@ function searchControls() {
 }
 $('query').onfocus=()=>{ $('query').placeholder='Song or artist' }
 $('query').onblur=()=>{ $('query').placeholder='Search city' }
-let searchId=0
-$('provider').value=data.provider==='youtube'?'youtube':'audius'
+$('provider').value=data.provider==='audius'?'audius':'youtube'
 $('provider').onchange=()=>{
   data.provider=$('provider').value
   save()
@@ -418,39 +424,36 @@ function decodeTitle(value) {
   field.innerHTML=value.replaceAll('<','&lt;')
   return field.value
 }
-async function fetchResults(provider,query,token) {
+async function fetchResults(provider,query,token,signal) {
   const params=new URLSearchParams({q:query})
   if(token) params.set('pageToken',token)
   const endpoint=provider==='audius'?'/api/audius':'/api/search'
-  const response=await fetch(endpoint+'?'+params, {redirect:'error'})
+  const response=await fetch(endpoint+'?'+params, {redirect:'error',signal})
   const value=await response.json()
   if(!response.ok) return {error:value.error||'upstream'}
   return value
 }
 async function search(token='') {
-  const query=token?lastQuery:$('query').value.trim().replace(/\s+/g,' ')
-  if(!query) return reset()
-  const id=++searchId
-  if(!token) {
-    youtubeFallback=false
-    results=[]
-    selected=null
-    lastQuery=query
-    nextToken=''
-    page=0
+  const query=$('query').value
+  if(!query.trim() || query.length>180 || (token && query!==lastQuery)) {
+    return editSearch()
   }
-  loading=true
+  if(!token) clearSearch()
+  if(pendingSearch) return
+  const request=new AbortController()
+  pendingSearch=request
+  lastQuery=query
   searchMessage='Searching…'
-  render()
+  locations()
   const provider=$('provider').value
   try {
-    let value=await fetchResults(youtubeFallback?'youtube':provider,query,token)
-    if(searchId!==id) return
+    let value=await fetchResults(youtubeFallback?'youtube':provider,query,token,request.signal)
+    if(pendingSearch!==request) return
     if(!token && provider==='audius' && !value.error && value.items.length===0) {
       searchMessage='No Audius matches. Checking YouTube…'
       locations()
-      value=await fetchResults('youtube',query,'')
-      if(searchId!==id) return
+      value=await fetchResults('youtube',query,'',request.signal)
+      if(pendingSearch!==request) return
       youtubeFallback=!!value.items?.length
     }
     if(value.error) searchMessage=searchError(value.error)
@@ -458,30 +461,34 @@ async function search(token='') {
       const items=provider==='audius'&&!youtubeFallback?value.items:value.items.map(item=>({
         source:item.source,title:decodeTitle(item.title),by:item.by
       }))
-      const previousLength=results.length
-      results.push(...items)
+      if(items.length) {
+        resultPages.push(items)
+        page=resultPages.length-1
+      }
       nextToken=value.nextPageToken||''
-      if(token && items.length) page=Math.floor(previousLength/6)
-      searchMessage=results.length?'':'No results. Try just the song title or artist name.'
+      searchMessage=items.length?'':token?'No more results.':'No results. Try just the song title or artist name.'
     }
   } catch {
-    if(searchId!==id) return
+    if(pendingSearch!==request) return
     searchMessage='Could not connect. Check your connection and try again.'
   }
-  if(searchId===id) {
-    loading=false
-    render()
-    if(!forecast && !dialog.open && $('query').value.trim().replace(/\s+/g,' ')===query) {
-      $('query').blur()
-      $('locations').scrollIntoView({block:'start'})
-    }
+  pendingSearch=null
+  locations()
+  if(!forecast && !dialog.open && $('query').value===query) {
+    $('query').blur()
+    $('locations').scrollIntoView({block:'start'})
   }
 }
 $('search').onsubmit=e=>{e.preventDefault();search()}
-$('query').oninput=()=>{
+function editSearch() {
+  clearSearch()
   searchControls()
-  if(!$('query').value) reset()
+  const query=$('query').value
+  searchMessage=query.length>180?'Enter a search of up to 180 characters.':
+    query.trim()?'Press Search to see results.':'Enter a title or artist to search.'
+  locations()
 }
+$('query').oninput=editSearch
 const audio=document.querySelector('audio')
 const files=new Map()
 const isAudius=item=>item.source.startsWith('audius:')

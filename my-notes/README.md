@@ -23,7 +23,9 @@ The [live dashboard](https://weather-dashboard-seven-sandy.vercel.app/) deploys 
 
 ## Audio sources
 
-Choose **Audius** or **YouTube** in the **Search city** box and enter a title or artist. If Audius returns no matches, the dashboard tries the same search on YouTube and labels the results. The next search still uses your selected source. **Change location** looks up weather locations and offers a shortcut to the main search when no city matches.
+**Search city** starts on **YouTube** unless you saved a different choice. Select **Audius** or **YouTube** and enter a title or artist. If Audius returns no matches, the dashboard tries the same search on YouTube and labels the results. The next search still uses your selected source. **Change location** looks up weather locations and offers a shortcut to the main search when no city matches.
+
+Search preserves your exact text, including spaces, up to 180 characters. Editing the box clears the list and cancels the previous request. The server caches each full YouTube query and page token separately. YouTube ranks embeddable videos for India across all categories. It may return related titles, and its API results can differ from your personalized feed.
 
 Audius uses the [official API](https://docs.audius.co/docs/api) to show the title and artist. The HTML audio player supports Play, Pause, seeking, Next and Upcoming. Direct Audius playback requires a streamable, ungated track explicitly marked CC0 or public domain. The server rechecks that license before redirecting the audio element to the official stream.
 
@@ -38,6 +40,13 @@ For results marked **Use local file**, click the title or plus button and select
 - Select **+** beside a result to add it to **Upcoming**. Select its first queued item to start. The next item opens automatically when the current one ends. Browser autoplay rules may require a click. Embedding can also depend on region, age or uploader settings.
 - Select **+** beside Upcoming to add local files. These files stay on your device. Select them again after a refresh. Saved cities, remote queue entries, units and theme persist in this browser. Clearing site data removes them.
 - Press **Esc** to pause and display a seven-day forecast. Press **Esc** again or click **Back to locations** to return. Resume manually. Click the page outside the embedded frame first if the player has keyboard focus. The browser may handle Esc itself in full screen.
+
+## Run the search tests
+
+1. Open Terminal in the repository root. Use Node.js 24 and run `node --test` for the server tests. These use simulated provider responses and need no API key.
+2. For the browser tests on your Mac, run `npm install --no-save --package-lock=false playwright`, then `npx playwright install chromium`. These tools are only for testing.
+3. Run `node e2e/dashboard.cjs https://weather-dashboard-seven-sandy.vercel.app/`. You can replace that address with the URL from `vercel dev`. The browser checks the interface in a temporary profile with simulated weather, search and player responses. It leaves your saved cities alone.
+4. To also compare real search results with the displayed list, add ` --live` to the end of that command. This makes four YouTube metadata searches and can use the site's daily quota. It does not play recordings.
 
 ## Troubleshooting
 

@@ -5,6 +5,7 @@ __pycache__/
 *.log
 *.zip
 .test/
+node_modules/
 .DS_Store
 .env
 .env.*

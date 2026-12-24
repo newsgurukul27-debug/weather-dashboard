@@ -38,7 +38,7 @@ module.exports = async function audius(req, res) {
         typeof pageToken !== 'string' || !/^\d{1,5}$/.test(pageToken)) {
       return res.status(400).json({error:'query'})
     }
-    const params = new URLSearchParams({query:q.trim(), offset:pageToken, limit:'7', app_name:app})
+    const params = new URLSearchParams({query:q, offset:pageToken, limit:'7', app_name:app})
     const tracks = await metadata(api + '/search?' + params)
     const items = tracks.slice(0,6).map(track => ({
       source:'audius:' + track.id,

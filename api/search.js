@@ -28,9 +28,10 @@ module.exports = async function search(req, res) {
 
   const params = new URLSearchParams({
     part:'snippet', type:'video', order:'relevance', regionCode:'IN', videoEmbeddable:'true',
-    maxResults:'6', q:q.trim(), fields:'nextPageToken,items(id/videoId,snippet(title,channelTitle))'
+    maxResults:'6', q, fields:'nextPageToken,items(id/videoId,snippet(title,channelTitle))'
   })
   if (pageToken) params.set('pageToken', pageToken)
+  // Key by the exact encoded request, including whitespace and the page token.
   const cacheKey = params.toString()
   const cached = cache.get(cacheKey)
   if (cached && cached.expires > Date.now()) {
@@ -38,7 +39,7 @@ module.exports = async function search(req, res) {
   }
   cache.delete(cacheKey)
   try {
-    const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params, {
+    const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + cacheKey, {
       headers: {'X-Goog-Api-Key':key},
       redirect:'error',
       signal:AbortSignal.timeout(9000)
