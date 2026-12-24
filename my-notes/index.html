@@ -19,7 +19,7 @@
         <option value="youtube">YouTube</option>
       </select>
       <span data-icon="search"></span>
-      <input type="search" aria-label="Search city" placeholder="Search city" id="query" autocomplete="off" maxlength="180">
+      <input type="search" aria-label="Search city" title="Search by song title or artist" placeholder="Search city" id="query" autocomplete="off" maxlength="180">
       <kbd>/</kbd><button id="submit" class="primary" hidden>Search</button>
     </form>
     <div class="tools">
@@ -52,6 +52,7 @@
       <div class="locationColumn">
         <section id="locations">
           <div class="bar"><h2 id="heading">Locations</h2><button id="reset" hidden>All locations</button></div>
+          <small id="searchSource" role="status" hidden></small>
           <div id="results"></div>
           <button id="more" data-icon="down">More locations</button>
         </section>

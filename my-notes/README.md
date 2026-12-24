@@ -23,7 +23,9 @@ The [live dashboard](https://weather-dashboard-seven-sandy.vercel.app/) deploys 
 
 ## Audio sources
 
-Choose **Audius** or **YouTube** in the **Search city** box. Audius uses the [official API](https://docs.audius.co/docs/api) to show the title and artist. The HTML audio player supports Play, Pause, seeking, Next and Upcoming. Direct Audius playback requires a streamable, ungated track explicitly marked CC0 or public domain. The server rechecks that license before redirecting the audio element to the official stream.
+Choose **Audius** or **YouTube** in the **Search city** box and enter a title or artist. If Audius returns no matches, the dashboard tries the same search on YouTube and labels the results. The next search still uses your selected source. **Change location** looks up weather locations and offers a shortcut to the main search when no city matches.
+
+Audius uses the [official API](https://docs.audius.co/docs/api) to show the title and artist. The HTML audio player supports Play, Pause, seeking, Next and Upcoming. Direct Audius playback requires a streamable, ungated track explicitly marked CC0 or public domain. The server rechecks that license before redirecting the audio element to the official stream.
 
 For results marked **Use local file**, click the title or plus button and select a copy you have on your device. The browser pairs it with the result for this tab session. The file stays on your device. **Next** advances to the next queued item. **Esc** pauses the active player. YouTube retains its visible player below Locations.
 

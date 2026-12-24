@@ -235,7 +235,16 @@ function locationPicker() {
           chooseLocation({label, latitude:place.latitude, longitude:place.longitude}, true)
         }))
       }
-      if (!matches.children.length) matches.textContent = 'No cities found. Try a different spelling.'
+      if (!matches.children.length) {
+        matches.textContent = 'No cities found. Looking for a song or artist?'
+        matches.append(button('Search with ' + $('provider').selectedOptions[0].textContent, () => {
+          dialog.close()
+          if (forecast) restore()
+          $('query').value = name
+          searchControls()
+          search()
+        }))
+      }
     } catch {
       if (controller === pending && input.value.trim() === name) {
         matches.textContent = 'City lookup failed. Check your connection and try again.'
